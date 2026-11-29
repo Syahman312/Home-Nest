@@ -30,6 +30,8 @@ Dashboard card: `GET <exec-url>?action=summary`.
 ## Rental and home costs
 - Settings → **Home & money**: pick *Owned* or *Rented*, add household income (and loan installment if you own).
 - Renting: Upkeep → **Rental** holds rent, due day, deposits and tenancy dates. Tap *Mark paid* each month (Home reminds you). It warns 60 days before the tenancy ends.
+- **Rent tracker**: a month-by-month strip from the tenancy start shows paid (✓) and missed (!) months and what is still owed. Tap a month to mark or edit it.
+- **Utility tracker** (Upkeep): each utility bill (TNB, water, internet…) gets its real amount and usage logged per month, with a 6-month trend and change vs average. Logged bills count as house spending in Budget.
 - Upkeep → **Home cost** adds rent or installment plus bills, compares them with income (30% / 40% guides) and gives tips.
 - **💡 Suggested** lists common Malaysian bills (TNB, water, Indah Water, internet, cukai pintu…) and upkeep tasks you have not added. Amounts are rough guides; the form opens so you enter your real one.
 

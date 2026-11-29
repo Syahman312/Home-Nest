@@ -27,7 +27,7 @@ const COLLECTIONS = {
   items: ['id', 'roomId', 'name', 'category', 'priority', 'status', 'est', 'actual', 'shop', 'link', 'date', 'warranty', 'notes', 'paid', 'by', 'eb', 'u'],
   tasks: ['id', 'name', 'roomId', 'interval', 'lastDone', 'doneBy', 'notes', 'by', 'eb', 'u'],
   bills: ['id', 'name', 'amount', 'freq', 'notes', 'by', 'eb', 'u'],
-  exps: ['id', 'date', 'cat', 'amount', 'note', 'paid', 'acc', 'by', 'eb', 'u'], // house expenses (groceries, repairs…)
+  exps: ['id', 'date', 'cat', 'amount', 'note', 'paid', 'acc', 'bill', 'use', 'by', 'eb', 'u'], // house expenses (groceries, repairs…)
   pays: ['id', 'month', 'amount', 'date', 'paid', 'acc', 'by', 'eb', 'u'], // rent payments, one per month
   log: ['id', 'at', 'by', 'text', 'u'] // activity: who did what (newest LOG_MAX kept)
 };

@@ -120,6 +120,11 @@ h2 button{background:none;border:0;color:var(--acc);font-size:13px;text-transfor
 .mini i{display:block;height:100%;background:var(--acc)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;margin:0 calc(-1 * var(--gut-r)) 0 0}
 .chips::-webkit-scrollbar{display:none}
+.rstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
+.rstrip button{border:1px solid var(--line);background:var(--card2);color:var(--mut);border-radius:10px;padding:6px 0;font:inherit;font-size:12px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+.rstrip button b{font-weight:600;color:var(--tx)}
+.rstrip .ok{background:#163223;color:var(--ok);border-color:transparent}
+.rstrip .bad{background:#3a1717;color:var(--bad);border-color:transparent}
 .chip{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:7px 13px;font-size:13px;white-space:nowrap;cursor:pointer;flex:none}
 .chip.on{background:var(--acc);color:#1a1208;border-color:var(--acc);font-weight:600}
 .btn{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;font-weight:600;text-align:center;text-decoration:none;color:var(--tx)}
@@ -454,7 +459,7 @@ function normalize(s){
   out.pays = (s.pays || []).filter(x => x && x.id).map(x => ({ id:str(x.id), month:/^\d{4}-\d{2}$/.test(x.month) ? x.month : '', amount:num(x.amount),
     date:isDate(x.date) ? x.date : '', paid:str(x.paid), acc:str(x.acc), by:str(x.by), eb:str(x.eb), u:num(x.u) })).filter(x => x.month);
   out.exps = (s.exps || []).filter(x => x && x.id).map(x => ({ id:str(x.id), date:isDate(x.date) ? x.date : '', cat:HCATS.some(c => c.k === x.cat) ? x.cat : 'other',
-    amount:num(x.amount), note:str(x.note), paid:str(x.paid), acc:str(x.acc), by:str(x.by), eb:str(x.eb), u:num(x.u) })).filter(x => x.date);
+    amount:num(x.amount), note:str(x.note), paid:str(x.paid), acc:str(x.acc), bill:str(x.bill), use:x.use === '' || x.use == null ? '' : num(x.use), by:str(x.by), eb:str(x.eb), u:num(x.u) })).filter(x => x.date);
   out.log = (s.log || []).filter(x => x && x.id && x.text).map(x => ({ id:str(x.id), at:num(x.at), by:str(x.by), text:str(x.text), u:num(x.u) }));
   out.deleted = {};
   Object.entries(s.deleted || {}).forEach(([id, t]) => { if (num(t)) out.deleted[id] = num(t); });
@@ -871,6 +876,8 @@ V.upkeep = () => {
   </div><div>
   <h2 style="margin-top:4px">Home cost</h2>
   ${costCard()}
+  <h2>Utility tracker</h2>
+  ${utilCard()}
   <h2>Household bills<span class="sp"></span><button data-act="addBill">＋ Add</button></h2>
   ${S.bills.length?`<div class="list">${S.bills.map(b=>`
     <div class="li" data-act="editBill" data-id="${esc(b.id)}">
@@ -1138,6 +1145,7 @@ function rentCard(full){
     <div class="row wrap" style="margin-top:12px">${r.p ? `<button class="btn sm" data-act="payRent" data-m="${nextMonth(r.m).slice(0,7)}">Pay ${monthName(nextMonth(r.m).slice(0,7))} early</button>` : `<button class="btn sm pri" data-act="payRent" data-m="${r.m}">Mark ${monthName(r.m)} paid</button>`}<button class="btn sm" data-act="editRent">Details</button></div>
     ${!r.p ? payHint({kind:'rent', cat:'housing', amount:s.rent}) : ''}
     ${lease}
+    <div style="margin-top:12px">${rentStrip()}</div>
     <div style="margin-top:12px">
       <div class="kv"><span class="mut">Due every month on</span><span>day ${s.rentDay || 1}</span></div>
       ${s.leaseStart || s.leaseEnd ? `<div class="kv"><span class="mut">Tenancy</span><span>${s.leaseStart && s.leaseEnd ? fmtDate(s.leaseStart) + ' – ' + fmtDate(s.leaseEnd) : s.leaseEnd ? 'until ' + fmtDate(s.leaseEnd) : 'from ' + fmtDate(s.leaseStart)}</span></div>` : ''}
@@ -1146,6 +1154,39 @@ function rentCard(full){
       ${s.landlord ? `<div class="kv"><span class="mut">Landlord</span><span>${esc(s.landlord)}</span></div>` : ''}
     </div></div>
     ${pays.length ? `<div class="list">${pays.map(x => `<div class="li" data-act="editPay" data-id="${esc(x.id)}"><div class="ic">🔑</div><div class="main"><div class="t">${monthName(x.month)}</div><div class="sm mut t">Paid ${fmtDate(x.date)}${x.paid && shared() ? ' · by ' + esc(who(x.paid)) : ''}${x.acc ? ' · ' + esc(x.acc) : ''}</div></div><div class="b">${rm(x.amount)}</div></div>`).join('')}</div>` : ''}`;
+}
+
+/* Rental tracker: every month of the tenancy (or the last 12) so far, paid or missed. */
+function rentStrip(){
+  // start at the tenancy, else the first month marked paid: months before that are not owed
+  const now = ym(today()), from = S.settings.leaseStart ? ym(S.settings.leaseStart) : S.pays.reduce((a, x) => x.month < a ? x.month : a, now);
+  const ms = lastMonths(now, 12).filter(m => m >= from), owed = ms.filter(m => !S.pays.some(x => x.month === m) && rentDue(m) < today());
+  return `<div class="rstrip" role="group" aria-label="Rent paid by month">${ms.map(m => { const p = S.pays.find(x => x.month === m), late = !p && rentDue(m) < today();
+    return `<button class="${p ? 'ok' : late ? 'bad' : ''}" ${p ? `data-act="editPay" data-id="${esc(p.id)}"` : `data-act="payRent" data-m="${m}"`} aria-label="${monthName(m)}: ${p ? 'paid' : late ? 'not paid, overdue' : 'not paid yet'}"><b>${monShort(m)}</b>${p ? '✓' : late ? '!' : '·'}</button>`; }).join('')}</div>
+    ${owed.length ? `<div class="sm" style="color:var(--bad);margin-top:8px">${owed.length} month${owed.length === 1 ? '' : 's'} not marked paid (${rm(owed.length * S.settings.rent)}). Tap a month to mark it.</div>` : `<div class="sm mut" style="margin-top:8px">All months marked paid. Tap a month to edit.</div>`}`;
+}
+
+/* Utility tracker: actual bill per month for each utility, logged as a house expense. */
+const utilBills = () => S.bills.filter(b => ['utilities', 'internet'].includes(billCat(b.name)));
+function logUtil(id){
+  const b = S.bills.find(x => x.id === id); if (!b) return;
+  const m = ym(today()), x = S.exps.find(e => e.bill === id && ym(e.date) === m);
+  if (x) return editExp(x.id);
+  const last = S.exps.filter(e => e.bill === id).sort((a, c) => c.date.localeCompare(a.date))[0];
+  editExp(null, {bill:id, cat:billCat(b.name), note:b.name, amount:last ? last.amount : b.amount, acc:(lgBest({kind:'bill', name:b.name, cat:billCat(b.name)}) || {a:{}}).a.name || ''});
+}
+function utilCard(){
+  const L = utilBills(); if (!L.length) return `<div class="card empty">Add a bill like TNB or water below to track it month by month.</div>`;
+  const ms = lastMonths(ym(today()), 6), m = ms[5];
+  return `<div class="list">${L.map(b => {
+    const by = ms.map(k => S.exps.filter(e => e.bill === b.id && ym(e.date) === k)), amt = by.map(l => l.reduce((a, e) => a + e.amount, 0));
+    const prev = amt.slice(0, 5).filter(v => v), avg = prev.length ? prev.reduce((a, v) => a + v, 0) / prev.length : 0, now = amt[5], use = by[5].reduce((a, e) => a + (+e.use || 0), 0);
+    const ch = now && avg ? Math.round((now - avg) / avg * 100) : null;
+    return `<div class="li" data-act="logUtil" data-id="${esc(b.id)}"><div class="ic">${hcat(billCat(b.name)).i}</div>
+      <div class="main"><div class="t">${esc(b.name)}</div><div class="sm mut t">${now ? monthName(m) + (use ? ' · ' + use + ' units' : '') + (ch == null ? '' : ` · <span style="color:var(--${ch > 10 ? 'bad' : ch < -10 ? 'ok' : 'mut'})">${ch > 0 ? '+' : ''}${ch}% vs avg</span>`) : 'Not logged for ' + monthName(m) + ' · tap to log'}</div>
+      ${amt.some(v => v) ? sparkline(amt) : ''}</div>
+      <div class="b">${now ? rm(now) : '<span class="badge bd-warn">Log</span>'}</div></div>`; }).join('')}</div>
+    <div class="sm mut" style="margin:4px">Logged bills count as house spending in Budget. Tap to log or edit this month.</div>`;
 }
 
 /* ---------- recommendations ---------- */
@@ -1252,21 +1293,22 @@ function editBudget(){
       setSetting('budgets', b); logAct('set the house budget to ' + rm(sum(b)) + ' a month');
     } });
 }
-function editExp(id){
-  const x = S.exps.find(y => y.id === id);
+function editExp(id, preset){
+  const x = S.exps.find(y => y.id === id), bill = x ? x.bill : preset && preset.bill;
   openForm({ title: x ? 'Edit expense' : 'New house expense', fields:[
       {k:'amount',label:'Amount (RM)',type:'number',req:true,half:true},
       {k:'date',label:'Date',type:'date',half:true},
       {k:'cat',label:'Category',type:'select',options:HCATS.map(c => ({k:c.k, l:c.i + ' ' + c.l}))},
       {k:'note',label:'What for',ph:'e.g. Lotus’s weekly shop, plumber'},
+      ...(bill ? [{k:'use',label:'Usage this bill (kWh, m³…), optional',type:'number',blank:true}] : []),
       ...(shared() ? [{k:'paid',label:'Paid by',type:'select',options:[{k:'',l:'Not marked'}, ...people().map(p=>({k:p,l:p}))]}] : []),
       ...accField({cat:x ? x.cat : 'groceries', name:x ? x.note : '', amount:x ? x.amount : 0})],
-    values: x || {date: bMonth && bMonth !== ym(today()) ? bMonth + '-01' : today(), cat:'groceries', paid:D.me || '', acc:(lgBest({cat:'groceries'}) || {a:{}}).a.name || ''},
-    extra: '<div id="payHint">' + (x ? '' : payHint({cat:'groceries'})) + '</div>' + byLine(x),
+    values: x || {date: bMonth && bMonth !== ym(today()) ? bMonth + '-01' : today(), cat:'groceries', paid:D.me || '', acc:(lgBest({cat:'groceries'}) || {a:{}}).a.name || '', ...preset},
+    extra: '<div id="payHint">' + (x ? '' : payHint({kind:bill ? 'bill' : 'exp', cat:(preset && preset.cat) || 'groceries', name:preset && preset.note})) + '</div>' + byLine(x),
     onSave: o => {
       if (!isDate(o.date)) o.date = today();
       const t = `${rm(o.amount)} on ${hcat(o.cat).l}${o.note ? ' (' + o.note + ')' : ''}`;
-      if (x){ stamp(Object.assign(x, o)); logAct('edited expense ' + t); } else { S.exps.push(fresh(o)); logAct('spent ' + t); }
+      if (x){ stamp(Object.assign(x, o)); logAct('edited expense ' + t); } else { S.exps.push(fresh(bill ? {...o, bill} : o)); logAct('spent ' + t); }
     },
     onDelete: x ? () => { removeRec('exps', id); logAct('deleted expense ' + rm(x.amount) + ' on ' + hcat(x.cat).l); } : null });
 }
@@ -1747,6 +1789,7 @@ document.addEventListener('click', e => {
     case 'lgUnlink': if (confirm('Unlink Ledger from this phone?')){ try { localStorage.removeItem(LEDGER_LINK); localStorage.removeItem(LEDGER_CACHE); } catch(e){} LGL = {}; LG = null; lgErr = ''; render(); } break;
     case 'addExp': editExp(); break;
     case 'editExp': editExp(id); break;
+    case 'logUtil': logUtil(id); break;
     case 'editBudget': editBudget(); break;
     case 'bMonth': bMonth = el.dataset.m; render(); break;
     case 'payRent': payRent(el.dataset.m); break;
