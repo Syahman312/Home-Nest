@@ -1331,19 +1331,23 @@ const lgLink = () => LGL;
 const lgOn = () => !!(lgLink().url && LG && LG.accs);
 /* Ledger balance: opening amount (minus for cards / loans) plus every transaction; a transfer moves money from acc to `to`. */
 function lgTrim(d){
-  const L = ['card','loan','borrow','bnpl'], tx = d.tx || [], cut = iso(new Date(Date.now() - 200 * 864e5));
-  const bal = {}; (d.accs || []).forEach(a => { bal[a.id] = L.includes(a.t) ? -(+a.open || 0) : (+a.open || 0); });
+  // same maths as Ledger's own bal(): drop deleted rows (del map), add fixed-asset buys
+  const del = d.del || {}, live = x => x && x.id != null && !(del[x.id] >= (x.u || 0));
+  const L = ['card','loan','borrow','bnpl'], cut = iso(new Date(Date.now() - 200 * 864e5));
+  const tx = (d.tx || []).filter(live).concat((d.fixed || []).filter(f => live(f) && f.acc).map(f => ({ id:'f:' + f.id, date:f.date, amt:-(+f.cost || 0), acc:f.acc, desc:'Purchase: ' + (f.name || ''), set:'asset' })));
+  d = { ...d, accs:(d.accs || []).filter(live), rec:(d.rec || []).filter(live), cats:(d.cats || []).filter(live) };
+  const bal = {}; d.accs.forEach(a => { bal[a.id] = L.includes(a.t) ? -(+a.open || 0) : (+a.open || 0); });
   tx.forEach(t => {
     const v = +t.amt || 0;
     if (t.tr){ if (t.acc in bal) bal[t.acc] -= v; if (t.to in bal && t.to !== t.acc) bal[t.to] += v; }
     else if (t.acc in bal) bal[t.acc] += v;
   });
-  return { at:now(),
+  return { at:now(), v:2,
     accs:(d.accs || []).filter(a => ['bank','ewallet','cash','card'].includes(a.t) && !a.dCls && !a.virt)
       .map(a => ({ id:a.id, name:String(a.name || ''), t:a.t, i:a.i || '', bal:Math.round((bal[a.id] || 0) * 100) / 100, lim:+a.lim || 0, stmt:+a.stmt || 0, cb:a.cb || null })),
     rec:(d.rec || []).filter(r => r && r.on !== false && r.acc).map(r => ({ name:String(r.name || ''), acc:r.acc, cat:r.cat || '' })),
     cats:(d.cats || []).map(c => ({ id:c.id, name:String(c.name || ''), p:c.p || '' })),
-    tx:tx.filter(t => !t.tr && +t.amt < 0 && t.date >= cut).map(t => ({ date:t.date, desc:String(t.desc || ''), amt:+t.amt, acc:t.acc, cat:t.cat || '' })) };
+    tx:tx.filter(t => !t.tr && !t.set && +t.amt < 0 && t.date >= cut).map(t => ({ date:t.date, desc:String(t.desc || ''), amt:+t.amt, acc:t.acc, cat:t.cat || '' })) };
 }
 async function lgFetch(manual){
   const l = lgLink(); if (!l.url || lgBusy) return;
@@ -1885,7 +1889,7 @@ async function pull(manual){
   if (needPush || syncAgain){ syncAgain = false; sync(manual); }
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState==='visible'){ if (now() - lastPull > 20000) pull(false); if (lgLink().url && LG && now() - LG.at > 15 * 6e4) lgFetch(false); render(); }
+  if (document.visibilityState==='visible'){ if (now() - lastPull > 20000) pull(false); if (lgLink().url && LG && (LG.v !== 2 || now() - LG.at > 15 * 6e4)) lgFetch(false); render(); }
   else if (syncTimer && D.syncUrl){ sync(false); } // leaving the app: flush pending edits now
 });
 window.addEventListener('online', () => { pill(); if (D.syncUrl) sync(false); });
@@ -1940,7 +1944,7 @@ window.addEventListener('unhandledrejection', e => toast('Something went wrong: 
 /* ---------- start ---------- */
 render();
 pill();
-if (lgLink().url && (!LG || now() - LG.at > 15 * 6e4)) lgFetch(false);
+if (lgLink().url && (!LG || LG.v !== 2 || now() - LG.at > 15 * 6e4)) lgFetch(false);
 if (D.joined){ delete D.joined; saveDevice(); logAct('joined Nest'); save(); toast('Joined. Loading your shared home…'); }
 if (!handleJoin() && D.syncUrl) pull(false);
 addEventListener('hashchange', () => { if (handleJoin()) render(); });
