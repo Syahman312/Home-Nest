@@ -35,6 +35,11 @@ Dashboard card: `GET <exec-url>?action=summary`.
 - Upkeep → **Home cost** adds rent or installment plus bills, compares them with income (30% / 40% guides) and gives tips.
 - **💡 Suggested** lists common Malaysian bills (TNB, water, Indah Water, internet, cukai pintu…) and upkeep tasks you have not added. Amounts are rough guides; the form opens so you enter your real one.
 
+## Lists & reminders
+- **Lists** tab: groceries, to-dos or any list you name. Tick off, clear done.
+- Add a date and it becomes a reminder: shows on Home and as a badge on the tab when due.
+- 🧡 opens a Shopee search for the item. Shopping items have *Find on Shopee* too.
+
 ## House budget
 - New **Budget** tab: set a monthly budget per category (rent/loan, utilities, groceries, repairs…). *Set a budget* fills in a suggestion from your rent or loan, bills and income.
 - Record real house expenses with + (amount, category, note, who paid). Rent marked paid counts automatically.

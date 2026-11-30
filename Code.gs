@@ -29,6 +29,7 @@ const COLLECTIONS = {
   bills: ['id', 'name', 'amount', 'freq', 'notes', 'by', 'eb', 'u'],
   exps: ['id', 'date', 'cat', 'amount', 'note', 'paid', 'acc', 'bill', 'use', 'by', 'eb', 'u'], // house expenses (groceries, repairs…)
   pays: ['id', 'month', 'amount', 'date', 'paid', 'acc', 'by', 'eb', 'u'], // rent payments, one per month
+  notes: ['id', 'list', 'text', 'done', 'due', 'by', 'eb', 'u'], // lists; a due date makes it a reminder
   log: ['id', 'at', 'by', 'text', 'u'] // activity: who did what (newest LOG_MAX kept)
 };
 const NUMERIC = ['est', 'actual', 'interval', 'amount', 'at', 'u'];
