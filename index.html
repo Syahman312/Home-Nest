@@ -120,6 +120,15 @@ h2 button{background:none;border:0;color:var(--acc);font-size:13px;text-transfor
 .mini i{display:block;height:100%;background:var(--acc)}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none;margin:0 calc(-1 * var(--gut-r)) 0 0}
 .chips::-webkit-scrollbar{display:none}
+.stk-w{margin-bottom:12px}
+.stk{display:grid;grid-auto-flow:column;grid-auto-columns:100%;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;scrollbar-width:none}
+.stk::-webkit-scrollbar{display:none}
+.stk-i{scroll-snap-align:start;display:flex;flex-direction:column}
+.stk-i>.card{flex:1;margin-bottom:0}
+.stk-d{display:flex;justify-content:center;gap:2px;margin-top:4px}
+.stk-d button{width:22px;height:22px;border:0;background:none;padding:0;cursor:pointer;display:grid;place-items:center}
+.stk-d button::after{content:'';width:7px;height:7px;border-radius:50%;background:var(--de)}
+.stk-d button.on::after{background:var(--acc)}
 .ck{flex:none;width:26px;height:26px;border-radius:8px;border:2px solid var(--de2);background:none;color:#1a1208;font-weight:700;cursor:pointer;padding:0}
 .ck.on{background:var(--ok);border-color:var(--ok)}
 .rstrip{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px}
@@ -786,7 +795,7 @@ V.home = () => {
   const meCard = D.syncUrl && !D.me ? `
   <div class="card row wrap"><div class="sp"><b>Who's on this device?</b><div class="sm mut">Add your name so your partner sees who changed what.</div></div><button class="btn sm pri" data-act="setMe">Add name</button></div>` : '';
   const acts = actList(5);
-  return `${welcome}${remindCard()}${renting() ? rentCard(false) : ''}${budgetCard()}${shared() ? splitCard() : meCard}
+  return `${welcome}${remindCard()}${stack('home', [renting() ? rentCard(false) : '', budgetCard(), shared() ? splitCard() : meCard])}
   <div class="cols"><div>
   <div class="card hero">
     <div class="mut sm">${esc(s.household)} · move-in ${fmtDate(s.moveIn)}</div>
@@ -1193,6 +1202,18 @@ function utilCard(){
     <div class="sm mut" style="margin:4px">Logged bills count as house spending in Budget. Tap to log or edit this month.</div>`;
 }
 
+/* Swipe stack (like the iPhone Smart Stack): cards share one spot, swipe or tap a dot to flip. */
+const STK = {};
+function stack(key, cards){
+  cards = cards.filter(Boolean); if (cards.length < 2) return cards.join('');
+  return `<div class="stk-w"><div class="stk" data-stk="${key}" role="region" aria-label="Card stack, swipe for more">${cards.map(c => `<div class="stk-i">${c}</div>`).join('')}</div>
+    <div class="stk-d">${cards.map((_, i) => `<button data-act="stkGo" data-k="${key}" data-i="${i}" aria-label="Card ${i + 1} of ${cards.length}"></button>`).join('')}</div></div>`;
+}
+const stkW = el => el.clientWidth + 12; // card width + gap
+const stkDots = el => { const i = Math.round(el.scrollLeft / stkW(el)); STK[el.dataset.stk] = i; el.nextElementSibling.querySelectorAll('button').forEach((b, j) => b.classList.toggle('on', j === i)); };
+document.addEventListener('scroll', e => { if (e.target.classList && e.target.classList.contains('stk')) stkDots(e.target); }, true);
+function stkRestore(){ document.querySelectorAll('.stk').forEach(el => { el.scrollLeft = (STK[el.dataset.stk] || 0) * stkW(el); stkDots(el); }); }
+
 /* Lists & reminders: a note with a due date is a reminder. */
 let fList = '';
 const chip = (k,l,cur,act) => `<button class="chip ${cur===k?'on':''}" data-act="${act}" data-k="${esc(k)}">${esc(l)}</button>`;
@@ -1556,7 +1577,7 @@ const TITLES = {budget:'House budget',activity:'Activity',home:'Nest',rooms:'Roo
 let renderPending = false;
 function render(){
   renderPending = false; for (const k in LC) delete LC[k]; hideTip();
-  $('main').innerHTML = (V[view]||V.home)();
+  $('main').innerHTML = (V[view]||V.home)(); stkRestore();
   $('title').textContent = view==='room' ? roomName(curRoom) : (view==='home' ? (S.settings.household && S.settings.household!=='Our home' ? S.settings.household : 'Nest') : TITLES[view]);
   $('back').hidden = view!=='room' && view!=='settings' && view!=='activity';
   $('back').textContent = view==='room' ? '‹ Rooms' : '‹ Back';
@@ -1812,6 +1833,7 @@ document.addEventListener('click', e => {
       break; }
     case 'addBill': editBill(); break;
     case 'editNote': editNote(id); break;
+    case 'stkGo': { const st = document.querySelector(`.stk[data-stk="${el.dataset.k}"]`); st.scrollTo({left:el.dataset.i * stkW(st), behavior:'smooth'}); break; }
     case 'tickNote': tickNote(id); break;
     case 'fl': fList = el.dataset.k; render(); break;
     case 'clearDone': S.notes.filter(x => x.done && x.list === el.dataset.k).forEach(x => removeRec('notes', x.id)); logAct('cleared done in ' + el.dataset.k); save(); break;

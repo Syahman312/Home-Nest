@@ -40,6 +40,9 @@ Dashboard card: `GET <exec-url>?action=summary`.
 - Add a date and it becomes a reminder: shows on Home and as a badge on the tab when due.
 - 🧡 opens a Shopee search for the item. Shopping items have *Find on Shopee* too.
 
+## Swipe stack
+- Home puts rent, budget and the split card in one swipe stack (like the iPhone Smart Stack). Swipe or tap the dots. Any tab can use `stack(key, cards)`.
+
 ## House budget
 - New **Budget** tab: set a monthly budget per category (rent/loan, utilities, groceries, repairs…). *Set a budget* fills in a suggestion from your rent or loan, bills and income.
 - Record real house expenses with + (amount, category, note, who paid). Rent marked paid counts automatically.
