@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-sch="graphite">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
@@ -318,7 +318,7 @@ code{font-size:12px;background:var(--card2);padding:1px 5px;border-radius:5px}
 }
 @media (max-width:360px){.f2{grid-template-columns:1fr}.big{font-size:38px}}
 </style>
-</head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="glass.css"></head>
 <body>
 <header>
   <button class="back" id="back" hidden data-act="back">‹ Back</button>
@@ -747,12 +747,34 @@ function roomsChart(){
 }
 /* Shopping: where the money sits in the pipeline, tap a stage to filter. */
 const STAGE_C = {idea:'var(--o1)', shortlist:'var(--o2)', ordered:'var(--o3)', delivered:'var(--o4)'};
+/* small progress ring, p = 0..1 */
+const ring = (p, c = 'var(--acc)', sz = 38) => `<svg class="ring" width="${sz}" height="${sz}" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15" fill="none" stroke="var(--line)" stroke-width="3.5"/><circle cx="18" cy="18" r="15" fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round" pathLength="100" stroke-dasharray="${Math.round(Math.min(1, p) * 100)} 100" transform="rotate(-90 18 18)"/><text x="18" y="21.5" text-anchor="middle" font-size="9.5" font-weight="600" fill="currentColor">${Math.round(Math.min(1, p) * 100)}%</text></svg>`;
+/* half-circle gauge (pin 3) */
+function gauge(p, big, sub, c){
+  const q = Math.max(0, Math.min(1, p));
+  return `<div class="gauge"><svg viewBox="0 0 200 112" aria-hidden="true"><path d="M14 104a86 86 0 0 1 172 0" fill="none" stroke="var(--line)" stroke-width="14" stroke-linecap="round"/><path d="M14 104a86 86 0 0 1 172 0" fill="none" stroke="${c}" stroke-width="14" stroke-linecap="round" pathLength="100" stroke-dasharray="${(q * 100).toFixed(1)} 100" style="filter:drop-shadow(0 0 8px ${c})"/></svg>
+    <div class="gv"><b>${big}</b><span>${sub}</span></div></div>`;
+}
+/* Home status (pin 1): four tiles that say what needs you */
+function statusPanel(){
+  const tiles = [], need = [];
+  if (renting() && S.settings.rent){ const r = rentNow();
+    tiles.push({i:'🔑', l:'Rent', v:r.p ? 'Paid' : r.days < 0 ? -r.days + 'd late' : 'Due ' + (r.days ? 'in ' + r.days + 'd' : 'today'), c:r.p ? 'ok' : r.days < 0 ? 'bad' : r.days <= 5 ? 'warn' : '', go:'upkeep'}); if (!r.p && r.days <= 5) need.push('rent'); }
+  const b = sum(S.settings.budgets || {}), sp = sum(spentIn(ym(today())));
+  tiles.push({i:'💰', l:'Budget left', v:b ? rm(b - sp) : 'Not set', c:b && sp > b ? 'bad' : b ? 'ok' : '', go:'budget'}); if (b && sp > b) need.push('budget');
+  const dn = dueNotes().length; tiles.push({i:'⏰', l:'Reminders', v:dn ? dn + ' due' : 'All clear', c:dn ? 'warn' : 'ok', go:'lists'}); if (dn) need.push('reminders');
+  const od = overdueCount(), nx = S.tasks.filter(t => t.lastDone).map(nextDue).sort()[0];
+  tiles.push({i:'🔧', l:'Upkeep', v:od ? od + ' overdue' : nx ? fmtDate(nx).replace(/ \d{4}$/, '') : 'None yet', c:od ? 'bad' : '', go:'upkeep'}); if (od) need.push('upkeep');
+  const h = new Date().getHours();
+  return `<div class="card status"><div class="row"><div class="sp"><div class="b" style="font-size:20px">Home status</div><div class="sm mut">${need.length ? need.length + ' thing' + (need.length > 1 ? 's' : '') + ' need you: ' + need.join(', ') : 'Everything looks good.'}</div></div><div class="sm mut" style="text-align:right">${h < 12 ? 'Good morning' : h < 19 ? 'Good afternoon' : 'Good evening'}<br>${new Date().toLocaleDateString('en-MY', {weekday:'short', day:'numeric', month:'short'})}</div></div>
+    <div class="tiles">${tiles.map(t => `<button class="tile" data-act="go" data-v="${t.go}"><span class="ti">${t.i}</span><span class="sm mut">${t.l}</span><b class="${t.c ? 'c-' + t.c : ''}">${esc(t.v)}</b></button>`).join('')}</div></div>`;
+}
 function stageChart(){
   const parts = STATUSES.map(st => { const its = S.items.filter(i => i.status === st.k); return {k:st.k, l:st.l, v:its.reduce((a, i) => a + cost(i), 0), n:its.length, c:STAGE_C[st.k], dark:st.k === 'delivered'}; });
   const tot = parts.reduce((a, p) => a + p.v, 0); if (!tot) return '';
   const done = parts[3].v;
   return `<div class="card ch"><div class="ch-h"><div class="b">Shopping pipeline</div><div class="sm mut">${pctOf(done, tot)} delivered · tap to filter</div></div>
-    ${segBar(parts, {act:'fs', total:tot, label:'Shopping value by status'})}
+    <div class="tiles t4">${parts.map(p => `<button class="tile${fStatus === p.k ? ' on' : ''}" data-act="fs" data-k="${p.k}"><span class="sm mut"><i class="sd" style="background:${p.c}"></i>${esc(p.l)}</span><b>${p.n}</b><span class="sm mut">${rm(p.v)}</span><i class="tb" style="width:${p.v / tot * 100}%;background:${p.c}"></i></button>`).join('')}</div>
     ${tvTable(['Status', 'Items', 'Value', 'Share'], parts.map(p => [p.l, String(p.n), rm(p.v), pctOf(p.v, tot)]))}</div>`;
 }
 /* Activity: changes per day for the last 12 weeks. */
@@ -795,7 +817,7 @@ V.home = () => {
   const meCard = D.syncUrl && !D.me ? `
   <div class="card row wrap"><div class="sp"><b>Who's on this device?</b><div class="sm mut">Add your name so your partner sees who changed what.</div></div><button class="btn sm pri" data-act="setMe">Add name</button></div>` : '';
   const acts = actList(5);
-  return `${welcome}${remindCard()}${stack('home', [renting() ? rentCard(false) : '', budgetCard(), shared() ? splitCard() : meCard])}
+  return `${welcome}${isEmpty() ? '' : statusPanel()}${remindCard()}${stack('home', [renting() ? rentCard(false) : '', budgetCard(), shared() ? splitCard() : meCard])}
   <div class="cols"><div>
   <div class="card hero">
     <div class="mut sm">${esc(s.household)} · move-in ${fmtDate(s.moveIn)}</div>
@@ -812,12 +834,6 @@ V.home = () => {
     <div class="legend"><span><b style="background:var(--ok)"></b>Bought ${rm(t.spent)}</span><span><b style="background:var(--warn)"></b>Ordered ${rm(t.committed)}</span><span><b style="background:#4a4a52"></b>Planned ${rm(t.planned)}</span><span>Budget ${rm(s.budget)}</span></div>
   </div>
 
-  <div class="grid2 w4">
-    <div class="card stat"><div class="mut sm">Must-haves</div><div class="v">${mustDone}/${must.length}</div></div>
-    <div class="card stat"><div class="mut sm">Items total</div><div class="v">${S.items.length}</div></div>
-    <div class="card stat"><div class="mut sm">Rooms</div><div class="v">${S.rooms.length}</div></div>
-    <div class="card stat"><div class="mut sm">Bills / month</div><div class="v">${rm(billsM)}</div></div>
-  </div>
 
   </div><div>
   <h2>Next must-haves<span class="sp"></span><button data-act="go" data-v="items">See all</button></h2>
@@ -839,9 +855,8 @@ V.rooms = () => `
       const its = S.items.filter(i=>i.roomId===r.id), done = its.filter(i=>i.status==='delivered').length;
       const t = totals(its);
       return `<button class="room" data-act="room" data-id="${esc(r.id)}">
-        <div class="e">${esc(r.icon)}</div><div class="n">${esc(r.name)}</div>
+        <div class="row"><div class="e sp">${esc(r.icon)}</div>${ring(its.length ? done/its.length : 0)}</div><div class="n">${esc(r.name)}</div>
         <div class="sm mut">${its.length} item${its.length===1?'':'s'} · ${rm(t.total)}</div>
-        <div class="mini"><i style="width:${its.length?done/its.length*100:0}%"></i></div>
       </button>`;}).join('')}
     <button class="room add" data-act="addRoom">＋ Add room</button>
   </div>
@@ -884,7 +899,7 @@ V.upkeep = () => {
   <div class="cols"><div>
   ${renting() ? `<h2 style="margin-top:4px">Rental</h2>${rentCard(true)}` : ''}
   <h2 ${renting() ? '' : 'style="margin-top:4px"'}>Maintenance<span class="sp"></span><button data-act="addTask">＋ Add</button></h2>
-  ${tasks.length?`<div class="list">${tasks.map(taskRow).join('')}</div>`:`<div class="card empty">No upkeep tasks yet.</div>`}
+  ${tasks.length?`<div class="tl">${tasks.map(t => { const d = nextDue(t); return `<div class="tl-r"><div class="tl-d">${d ? `<b>${+d.slice(8)}</b><span>${monShort(d.slice(0,7))}</span>` : '<span>—</span>'}</div><div class="list">${taskRow(t)}</div></div>`; }).join('')}</div>`:`<div class="card empty">No upkeep tasks yet.</div>`}
   ${suggList(taskSugg(), 'sugTask', x => 'Every ' + (x.i >= 12 && x.i % 12 === 0 ? (x.i/12 === 1 ? 'year' : x.i/12 + ' years') : x.i + ' months'))}
   </div><div>
   <h2 style="margin-top:4px">Home cost</h2>
@@ -1409,9 +1424,8 @@ V.budget = () => {
   </div>
   <div class="cols"><div>
   <div class="card">
-    <div class="row"><div class="sp"><div class="mut sm">Spent</div><div class="b" style="font-size:24px">${rm(sp)}</div></div>
-      <div style="text-align:right"><div class="mut sm">${tot ? (left < 0 ? 'Over budget' : 'Left') : 'Budget'}</div><div class="b" style="font-size:20px;color:${!tot ? 'var(--mut)' : left < 0 ? 'var(--bad)' : 'var(--ok)'}">${tot ? rm(Math.abs(left)) : '—'}</div></div></div>
-    ${tot ? bar(sp, tot) + `<div class="sm mut">${rm(tot)} budget${isNow && left > 0 && dLeft ? ` · about <b style="color:var(--tx)">${rm(left / dLeft)}/day</b> for ${dLeft} more day${dLeft === 1 ? '' : 's'}` : ''}</div>` : ''}
+    ${tot ? gauge(sp / tot, rm(Math.abs(left)), (left < 0 ? 'over budget' : 'left of ' + rm(tot)) + ' · spent ' + rm(sp), left < 0 ? 'var(--bad)' : sp / tot > .85 ? 'var(--warn)' : 'var(--acc)') : `<div class="mut sm">Spent</div><div class="b" style="font-size:24px">${rm(sp)}</div>`}
+    ${tot ? `<div class="sm mut">${rm(tot)} budget${isNow && left > 0 && dLeft ? ` · about <b style="color:var(--tx)">${rm(left / dLeft)}/day</b> for ${dLeft} more day${dLeft === 1 ? '' : 's'}` : ''}</div>` : ''}
     <div class="row wrap" style="margin-top:12px"><button class="btn sm pri" data-act="addExp">＋ Expense</button><button class="btn sm" data-act="editBudget">${tot ? 'Edit budget' : 'Set a budget'}</button></div>
     ${!tot ? `<div class="tip">💡 Tap <b>Set a budget</b>: Nest fills in a suggestion from your rent or loan, bills and income.</div>` : ''}
     ${tot && S.settings.income ? `<div class="tip">${tot <= S.settings.income * 0.4 ? '✅' : '⚠️'} Budget is <b>${Math.round(tot / S.settings.income * 100)}%</b> of household income (guide: 40% or less).</div>` : ''}
