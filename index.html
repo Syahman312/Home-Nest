@@ -318,7 +318,7 @@ code{font-size:12px;background:var(--card2);padding:1px 5px;border-radius:5px}
 }
 @media (max-width:360px){.f2{grid-template-columns:1fr}.big{font-size:38px}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="glass.css"></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="glass.css"><script>try{document.documentElement.dataset.sch=localStorage.getItem('nest.sch')||'graphite'}catch(e){}</script></head>
 <body>
 <header>
   <button class="back" id="back" hidden data-act="back">‹ Back</button>
@@ -952,6 +952,8 @@ V.settings = () => {
     <button class="btn sm" data-act="addHome">Add &amp; open</button>
   </div>
   ${ledgerCard()}
+  <h2>Look</h2>
+  <div class="card"><div class="f"><label for="setSch">Colour scheme (this device)</label><select id="setSch">${[['graphite','Graphite + mint'],['taupe','Taupe'],['ember','Ember'],['violet','Midnight violet']].map(([k, l]) => `<option value="${k}" ${document.documentElement.dataset.sch === k ? 'selected' : ''}>${l}</option>`).join('')}</select></div></div>
   <h2>Sync (Google Sheets)</h2>
   <div class="card">
     <div class="row" style="margin-bottom:14px">${(([c,t])=>`<span class="pillb ${c}"><span class="dot"></span>${esc(t)}</span>`)(pillState())}<span class="sp"></span>${D.syncUrl?'<button class="btn sm pri" data-act="pull">Sync now</button>':''}</div>
@@ -1680,6 +1682,7 @@ $('sheet').addEventListener('input', e => {
   h.innerHTML = payHint(o);
   const b = lgBest(o); if (b && !f.elements.acc.dataset.touched) f.elements.acc.value = b.a.name;
 });
+document.addEventListener('change', e => { if (e.target.id === 'setSch'){ document.documentElement.dataset.sch = e.target.value; try { localStorage.setItem('nest.sch', e.target.value); } catch(_){} } });
 $('sheet').addEventListener('change', e => { if (e.target.name === 'acc') e.target.dataset.touched = 1; });
 /* Keep the focused field visible above the keyboard */
 $('sheet').addEventListener('focusin', e => {

@@ -1,6 +1,6 @@
 /* Nest service worker: lets the app shell open with no signal.
    Data lives in localStorage; Google Sheets requests are never cached. */
-const CACHE = 'nest-shell-v15';
+const CACHE = 'nest-shell-v16';
 const SHELL = ['./', './index.html', './glass.css', './manifest.webmanifest', './icons/apple-touch-icon.png', './icons/icon-192.png', './icons/icon-512.png', './icons/icon.svg'];
 
 self.addEventListener('install', e => {

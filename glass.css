@@ -52,7 +52,7 @@ input,select,textarea{background:rgba(255,248,240,.07)!important;border-color:va
 .s-delivered{background:rgba(159,230,195,.18)!important}
 body{min-height:100vh;background-attachment:fixed}
 /* dark scheme variants: set <html data-sch="..."> */
-html[data-sch=ember]{--acc:#ff8a3d;--acc2:#ffb27a;--ok:#ffb27a;--mut:#a89c92}
+html[data-sch=ember]{--acc:#ff8a3d;--acc2:#ffb27a;--mut:#a89c92}
 html[data-sch=ember] body{background:radial-gradient(55% 40% at 80% 0%,rgba(255,120,40,.30),transparent 70%),radial-gradient(45% 35% at 0% 60%,rgba(255,90,40,.10),transparent 70%),linear-gradient(170deg,#241a14 0%,#140f0c 55%,#0b0807 100%) fixed}
 html[data-sch=ember] .btn.pri{background:#ff8a3d!important;color:#1a0f08!important}
 html[data-sch=graphite]{--acc:#9fe6c3;--acc2:#c8f3dd;--mut:#9aa0a6;--card:rgba(255,255,255,.055);--card2:rgba(255,255,255,.09);--line:rgba(255,255,255,.10);--tx:#eef1f3}
