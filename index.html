@@ -1458,7 +1458,7 @@ let LGL = readJSON(LEDGER_LINK) || {};
 const lgLink = () => LGL;
 const lgOn = () => !!(lgLink().url && LG && LG.accs);
 /* Ledger balance: opening amount (minus for cards / loans) plus every transaction; a transfer moves money from acc to `to`. */
-function lgTrim(d){
+function lgTrim(d, lb){
   // same maths as Ledger's own bal(): drop deleted rows (del map), add fixed-asset buys
   const del = d.del || {}, live = x => x && x.id != null && !(del[x.id] >= (x.u || 0));
   const L = ['card','loan','borrow','bnpl'], cut = iso(new Date(Date.now() - 200 * 864e5));
@@ -1470,6 +1470,8 @@ function lgTrim(d){
     if (t.tr){ if (t.acc in bal) bal[t.acc] -= v; if (t.to in bal && t.to !== t.acc) bal[t.to] += v; }
     else if (t.acc in bal) bal[t.acc] += v;
   });
+  // Ledger's own balances (incl. Garage / Nest costs it keeps on the phone) win when it sent them
+  const B = lb && lb.b || {}; Object.keys(bal).forEach(id => { if (typeof B[id] === 'number') bal[id] = B[id]; });
   return { at:now(), v:2,
     accs:(d.accs || []).filter(a => ['bank','ewallet','cash','card'].includes(a.t) && !a.dCls && !a.virt)
       .map(a => ({ id:a.id, name:String(a.name || ''), t:a.t, i:a.i || '', bal:Math.round((bal[a.id] || 0) * 100) / 100, lim:+a.lim || 0, stmt:+a.stmt || 0, cb:a.cb || null })),
@@ -1485,7 +1487,7 @@ async function lgFetch(manual){
     const r = await fetch(l.url, {method:'POST', body:JSON.stringify({key:l.key, action:'read'}), signal:ctrl.signal});
     const j = JSON.parse(await r.text());
     if (j.error || !j.data) throw new Error(j.error || 'no data');
-    LG = lgTrim(j.data); writeJSON(LEDGER_CACHE, LG);
+    LG = lgTrim(j.data, j.bals); writeJSON(LEDGER_CACHE, LG);
     if (manual) toast('Ledger linked · ' + LG.accs.length + ' accounts');
   } catch(e){
     lgErr = e.name === 'AbortError' ? 'timed out' : /JSON/.test(e.message) ? 'that URL did not return Ledger data' : e.message;
