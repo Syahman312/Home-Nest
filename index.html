@@ -87,7 +87,10 @@ main .card,main .list{content-visibility:auto;contain-intrinsic-size:auto 160px}
 .legend b{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;vertical-align:0}
 h2{font-size:13px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);margin:22px 4px 10px;font-weight:600;display:flex;align-items:center}
 h2 .sp{flex:1}
-h2 button{background:none;border:0;color:var(--acc);font-size:13px;text-transform:none;letter-spacing:0;cursor:pointer;padding:4px 0}
+h2 button{background:none;border:0;color:var(--acc);font-size:13px;text-transform:none;letter-spacing:0;cursor:pointer;padding:4px 0;position:relative}
+/* bigger invisible tap area for small buttons on touch screens */
+h2 button::after,.btn.sm[data-act=bMonth]::after{content:"";position:absolute;inset:-9px -8px}
+.btn.sm[data-act=bMonth]{position:relative}
 .list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
 .li{display:flex;align-items:center;gap:12px;padding:13px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .li:last-child{border-bottom:0}
@@ -318,7 +321,7 @@ code{font-size:12px;background:var(--card2);padding:1px 5px;border-radius:5px}
 }
 @media (max-width:360px){.f2{grid-template-columns:1fr}.big{font-size:38px}}
 </style>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet"><link rel="stylesheet" href="glass.css"><script>try{document.documentElement.dataset.sch=localStorage.getItem('nest.sch')||'graphite'}catch(e){}</script></head>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'"><link rel="stylesheet" href="glass.css"><script>try{document.documentElement.dataset.sch=localStorage.getItem('nest.sch')||'graphite'}catch(e){}</script></head>
 <body>
 <header>
   <button class="back" id="back" hidden data-act="back">‹ Back</button>
