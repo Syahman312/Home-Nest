@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#101215">
+<title>Tempah</title>
+<style>
+:root{--bg:#0b0c0e;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.10);--tx:#eef1f3;--mut:#9aa0a6;--acc:#9fe6c3;--warn:#ffd08a;--bad:#ff9a8f;--blue:#c9c2ff;--r:20px}
+*{box-sizing:border-box}
+html{background:var(--bg);color-scheme:dark}
+body{margin:0;min-height:100vh;color:var(--tx);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  background:radial-gradient(50% 40% at 85% 0%,rgba(159,230,195,.16),transparent 70%),radial-gradient(45% 35% at 0% 50%,rgba(120,160,200,.10),transparent 70%),linear-gradient(170deg,#1a1d21,#101215 55%,#08090b) fixed}
+.wrap{max-width:640px;margin:0 auto;padding:calc(16px + env(safe-area-inset-top)) 16px calc(40px + env(safe-area-inset-bottom))}
+h1{font-size:26px;margin:8px 0 2px;letter-spacing:-.02em}
+h2{font-size:20px;margin:6px 0}
+h3{font-size:15px;color:var(--mut);font-weight:500;margin:0 0 10px}
+.mut{color:var(--mut)}.sm{font-size:13px}.center{text-align:center}
+.card,.list{background:var(--card);border:1px solid var(--line);border-radius:var(--r);margin:12px 0;backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px)}
+.card{padding:16px}
+.list .row{border-bottom:1px solid var(--line)}.list .row:last-child{border-bottom:0}
+.row{display:flex;align-items:center;gap:12px;padding:14px 16px;width:100%;background:none;border:0;color:inherit;font:inherit;text-align:left}
+.row.pick{cursor:pointer}.row.pick.on{background:rgba(159,230,195,.12)}
+.grow{flex:1;min-width:0}
+.price{color:var(--acc);font-weight:600;white-space:nowrap}
+.tabs{display:flex;gap:8px;overflow-x:auto;margin:14px 0 4px;scrollbar-width:none}
+.tab,.chip{flex:none;padding:10px 14px;border-radius:99px;border:1px solid var(--line);background:var(--card);color:var(--tx);font:inherit;font-size:15px;cursor:pointer}
+.tab.on,.chip.on{background:var(--tx);color:#101215;border-color:transparent}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:38px;height:38px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.08);color:var(--tx);font-size:20px;cursor:pointer}
+.qty span{min-width:18px;text-align:center;font-weight:600}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:8px;margin:12px 0}
+.slot{padding:10px 0;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);color:var(--tx);font:inherit;cursor:pointer}
+.slot.on{background:var(--acc);color:#0f1a15;border-color:transparent}
+.slot:disabled{opacity:.3;text-decoration:line-through;cursor:default}
+label{display:block;font-size:14px;color:var(--mut);margin:10px 0}
+input,select,textarea{display:block;width:100%;margin-top:6px;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--tx);font:inherit}
+input[type=checkbox]{display:inline;width:auto;margin:0 8px 0 0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn{display:block;width:100%;margin-top:12px;padding:14px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.1);color:var(--tx);font:inherit;font-weight:600;text-align:center;text-decoration:none;cursor:pointer}
+.btn.pri{background:var(--acc);color:#0f1a15;border-color:transparent}
+.btn:disabled{opacity:.5}
+.btn.s{display:inline-block;width:auto;margin:0;padding:8px 14px;font-size:14px}
+.acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{font-size:12px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap}
+.st-new{background:rgba(255,208,138,.2);color:var(--warn)}.st-confirmed{background:rgba(201,194,255,.2);color:var(--blue)}
+.st-done{background:rgba(159,230,195,.18);color:var(--acc)}.st-cancelled{color:var(--mut);text-decoration:line-through}
+.note{margin:8px 0;padding:8px 12px;border-left:3px solid var(--line);color:var(--mut)}
+.msg{padding:10px 12px;border-radius:12px;background:rgba(255,154,143,.12);color:var(--bad);margin:10px 0}
+.ok{background:rgba(159,230,195,.12);color:var(--acc)}
+.demo{font-size:13px;padding:8px 12px;border-radius:12px;background:rgba(255,208,138,.12);color:var(--warn)}
+.big{font-size:48px}
+.foot{margin-top:28px;text-align:center;font-size:13px}.foot a{color:var(--mut)}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:90vw;padding:12px 18px;border-radius:14px;background:rgba(30,33,37,.95);border:1px solid var(--line);opacity:0;transition:opacity .2s;pointer-events:none;z-index:9}
+#toast.on{opacity:1}
+a{color:var(--acc)}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="core.js"></script>
+<script>
+/* Paste your Apps Script /exec URL here. Empty = demo mode (data stays in this browser, owner PIN 1234). */
+const API_URL = '';
+
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RM = n => 'RM ' + Number(n || 0).toFixed(2);
+const pad = n => String(n).padStart(2, '0');
+const localToday = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+const localHM = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const ICON = { food: '🍜', service: '✂️', room: '🏠' };
+const LABEL = { food: 'Order food', service: 'Book a service', room: 'Book a room' };
+const TAB = { food: 'Food', service: 'Services', room: 'Rooms' };
+const app = html => { $('#app').innerHTML = (API_URL ? '' : '<div class="demo">Demo mode: bookings stay in this browser. Owner PIN is 1234.</div>') + html; };
+let toastT;
+const toast = t => { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3500); };
+const waNum = p => { const d = String(p).replace(/\D/g, ''); return d.startsWith('0') ? '6' + d : d; }; // Malaysian 01x → 601x
+
+/* ---------- demo backend: same rules (core.js), stored in localStorage ---------- */
+const DEMO_KEY = 'tempah.demo';
+function demoStore() {
+  let d;
+  try { d = JSON.parse(localStorage.getItem(DEMO_KEY)); } catch (e) {}
+  d = d || {
+    settings: { name: 'Kedai Demo', about: 'Order food, book a service or a room. Pay when you collect or arrive.', wa: '60123456789', open: '09:00', close: '18:00', slot: 30, cap: 1, ahead: 60 },
+    items: [
+      { id: 'f1', type: 'food', name: 'Nasi lemak ayam', price: 9, desc: 'Sambal, telur, kacang', active: 'true' },
+      { id: 'f2', type: 'food', name: 'Mee goreng mamak', price: 7.5, desc: '', active: 'true' },
+      { id: 'f3', type: 'food', name: 'Teh tarik', price: 2.5, desc: '', active: 'true' },
+      { id: 's1', type: 'service', name: 'Haircut', price: 20, mins: 30, desc: '', active: 'true' },
+      { id: 's2', type: 'service', name: 'Car wash + vacuum', price: 35, mins: 60, desc: '', active: 'true' },
+      { id: 'r1', type: 'room', name: 'Homestay A (3 rooms)', price: 180, desc: 'Per night, up to 8 guests', active: 'true' },
+      { id: 'r2', type: 'room', name: 'Studio room', price: 90, desc: 'Per night, 2 guests', active: 'true' }
+    ],
+    orders: []
+  };
+  const save = () => localStorage.setItem(DEMO_KEY, JSON.stringify(d));
+  return {
+    settings: () => d.settings,
+    items: () => d.items.map(x => ({ ...x })),
+    orders: () => d.orders.map(x => ({ ...x })),
+    addOrder: o => { d.orders.push(o); save(); },
+    setStatus: (id, s) => { const o = d.orders.find(x => x.id === id); if (o) { o.status = s; save(); } return !!o; },
+    saveItem: it => { const i = d.items.findIndex(x => x.id === it.id); if (i < 0) d.items.push(it); else d.items[i] = it; save(); },
+    delItem: id => { d.items = d.items.filter(x => x.id !== id); save(); },
+    saveSettings: x => { d.settings = x; save(); },
+    auth: p => p === '1234' || 'Wrong PIN (demo PIN is 1234)',
+    today: localToday, nowHM: localHM
+  };
+}
+
+async function api(body) {
+  if (!API_URL) return JSON.parse(JSON.stringify(CORE.handle(demoStore(), body)));
+  const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 20000);
+  try {
+    const r = body.action === 'public'
+      ? await fetch(API_URL + '?action=public&t=' + Date.now(), { signal: ctrl.signal, cache: 'no-store' })
+      : await fetch(API_URL, { method: 'POST', body: JSON.stringify(body), signal: ctrl.signal });
+    return await r.json();
+  } catch (e) {
+    return { ok: false, error: 'Could not reach the shop. Check your connection and try again.' };
+  } finally { clearTimeout(t); }
+}
+
+/* ---------- customer page ---------- */
+let P = null; // public data: settings, items, busy
+const me = (() => { try { return JSON.parse(localStorage.getItem('tempah.me')) || {}; } catch (e) { return {}; } })();
+const C = { tab: null, cart: {}, svc: null, date: null, time: null, room: null, ci: null, co: null, done: null, busy: false,
+  form: { name: me.name || '', phone: me.phone || '', note: '', time: '' } };
+
+async function loadShop() { P = await api({ action: 'public' }); render(); }
+
+const contact = () => `
+  <label>Your name<input data-f="name" value="${h(C.form.name)}" autocomplete="name" maxlength="60" required></label>
+  <label>Phone (WhatsApp)<input data-f="phone" type="tel" inputmode="tel" value="${h(C.form.phone)}" autocomplete="tel" maxlength="20" placeholder="012-345 6789" required></label>
+  <label>Note (optional)<textarea data-f="note" maxlength="300" rows="2">${h(C.form.note)}</textarea></label>`;
+const submitBtn = text => `<button class="btn pri" data-act="submit" ${C.busy ? 'disabled' : ''}>${C.busy ? 'Sending…' : h(text)}</button>`;
+const roomDates = () => { const ci = C.ci || localToday(); return [ci, C.co && C.co > ci ? C.co : CORE.addDays(ci, 1)]; };
+
+const VIEWS = {
+  food(s) {
+    const items = P.items.filter(i => i.type === 'food');
+    const count = items.reduce((t, i) => t + (C.cart[i.id] || 0), 0);
+    const total = items.reduce((t, i) => t + (C.cart[i.id] || 0) * i.price, 0);
+    const now = localHM(), times = CORE.slots(s).filter(t => t > now);
+    return `<div class="list">${items.map(i => `<div class="row"><div class="grow"><b>${h(i.name)}</b>
+        ${i.desc ? `<div class="mut sm">${h(i.desc)}</div>` : ''}<div class="price">${RM(i.price)}</div></div>
+        <div class="qty">${C.cart[i.id] ? `<button data-act="dec" data-v="${h(i.id)}" aria-label="Remove one ${h(i.name)}">−</button><span>${C.cart[i.id]}</span>` : ''}
+        <button data-act="inc" data-v="${h(i.id)}" aria-label="Add ${h(i.name)}">+</button></div></div>`).join('')}</div>
+      ${count ? `<div class="card"><h3>${count} item${count > 1 ? 's' : ''} · ${RM(total)}</h3>
+        <label>Pickup time<select data-in="ftime"><option value="">As soon as possible</option>
+        ${times.map(t => `<option ${t === C.form.time ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+        ${contact()}${submitBtn('Place order · ' + RM(total))}</div>` : ''}`;
+  },
+  service(s) {
+    const items = P.items.filter(i => i.type === 'service'), it = items.find(i => i.id === C.svc);
+    let html = `<div class="list">${items.map(i => `<button class="row pick ${i.id === C.svc ? 'on' : ''}" data-act="svc" data-v="${h(i.id)}">
+      <div class="grow"><b>${h(i.name)}</b><div class="mut sm">${i.mins ? i.mins + ' min' : ''}${i.mins && i.desc ? ' · ' : ''}${h(i.desc || '')}</div></div>
+      <div class="price">${RM(i.price)}</div></button>`).join('')}</div>`;
+    if (!it) return html + '<p class="mut center">Pick a service to see open times.</p>';
+    const today = localToday(), date = C.date || today, mins = Math.max(s.slot, +it.mins || s.slot), now = localHM();
+    const slots = CORE.slots(s).map(t => ({ t, ok: !(date === today && t <= now) && CORE.freeAt(P.busy, s, date, t, mins) }));
+    return html + `<div class="card"><h3>When?</h3>
+      <input type="date" data-in="date" value="${date}" min="${today}" max="${CORE.addDays(today, s.ahead)}" aria-label="Date">
+      <div class="slots">${slots.map(x => `<button class="slot ${x.t === C.time ? 'on' : ''}" ${x.ok ? '' : 'disabled'} data-act="time" data-v="${x.t}">${x.t}</button>`).join('')}</div>
+      ${slots.some(x => x.ok) ? '' : '<p class="mut">No open slots on this day. Try another date.</p>'}
+      ${C.time ? contact() + submitBtn(`Book ${date} ${C.time} · ${RM(it.price)}`) : ''}</div>`;
+  },
+  room(s) {
+    const items = P.items.filter(i => i.type === 'room'), it = items.find(i => i.id === C.room);
+    let html = `<div class="list">${items.map(i => `<button class="row pick ${i.id === C.room ? 'on' : ''}" data-act="room" data-v="${h(i.id)}">
+      <div class="grow"><b>${h(i.name)}</b><div class="mut sm">${h(i.desc || '')}</div></div>
+      <div class="price">${RM(i.price)}<span class="mut sm"> /night</span></div></button>`).join('')}</div>`;
+    if (!it) return html + '<p class="mut center">Pick a room to check dates.</p>';
+    const today = localToday(), [ci, co] = roomDates(), n = CORE.nights(ci, co);
+    const free = CORE.roomFree(P.busy, it.id, ci, co);
+    const taken = P.busy.stays.filter(x => x.itemId === it.id).sort((a, b) => a.checkIn < b.checkIn ? -1 : 1);
+    return html + `<div class="card"><h3>Dates</h3>
+      <div class="two"><label>Check-in<input type="date" data-in="ci" value="${ci}" min="${today}" max="${CORE.addDays(today, s.ahead)}"></label>
+      <label>Check-out<input type="date" data-in="co" value="${co}" min="${CORE.addDays(ci, 1)}" max="${CORE.addDays(ci, 30)}"></label></div>
+      ${taken.length ? `<p class="mut sm">Already booked: ${taken.map(x => x.checkIn + ' → ' + x.checkOut).join(', ')}</p>` : ''}
+      ${!free ? '<div class="msg">Not available for these dates. Try other dates.</div>'
+        : n > 30 ? '<div class="msg">Max 30 nights per booking.</div>'
+        : `<div class="msg ok">${n} night${n > 1 ? 's' : ''} × ${RM(it.price)} = <b>${RM(n * it.price)}</b></div>${contact()}${submitBtn('Book · ' + RM(n * it.price))}`}</div>`;
+  }
+};
+
+function doneView(s) {
+  const o = C.done;
+  const msg = `Hi ${s.name}! ${LABEL[o.type]} #${o.id}\n${o.summary}\nTotal: ${RM(o.total)}\nName: ${o.name}\nPhone: ${o.phone}${o.note ? '\nNote: ' + o.note : ''}`;
+  return `<div class="card center"><div class="big">✅</div><h2>Received!</h2>
+    <p>Your number is <b>#${h(o.id)}</b></p><p>${h(o.summary)}</p><p class="price">${RM(o.total)}</p>
+    ${s.wa ? `<a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/${h(s.wa)}?text=${encodeURIComponent(msg)}">Send to ${h(s.name)} on WhatsApp</a>
+      <p class="mut sm">Tap this so the shop sees it straight away. They will reply to confirm. Pay by cash or DuitNow when you collect or arrive.</p>` : '<p class="mut sm">The shop will contact you to confirm.</p>'}
+    <button class="btn" data-act="again">Make another booking</button></div>`;
+}
+
+function renderShop() {
+  if (!P) return app('<p class="mut">Loading…</p>');
+  if (!P.ok) return app(`<div class="msg">${h(P.error)}</div><button class="btn" data-act="reload">Try again</button>`);
+  const s = P.settings, types = CORE.TYPES.filter(t => P.items.some(i => i.type === t));
+  if (!types.includes(C.tab)) C.tab = types[0];
+  document.title = s.name;
+  const head = `<h1>${h(s.name)}</h1>${s.about ? `<p class="mut">${h(s.about)}</p>` : ''}`;
+  const foot = '<p class="foot"><a href="#owner">Owner</a></p>';
+  if (C.done) return app(head + doneView(s) + foot);
+  app(head + (types.length > 1 ? `<div class="tabs" role="tablist">${types.map(t => `<button class="tab ${t === C.tab ? 'on' : ''}" role="tab" aria-selected="${t === C.tab}" data-act="tab" data-v="${t}">${ICON[t]} ${TAB[t]}</button>`).join('')}</div>` : '')
+    + (types.length ? VIEWS[C.tab](s) : '<p class="mut">Nothing to book yet.</p>') + foot);
+}
+
+async function submitOrder() {
+  if (C.busy) return;
+  const o = { type: C.tab, name: C.form.name, phone: C.form.phone, note: C.form.note };
+  if (C.tab === 'food') { o.lines = Object.entries(C.cart).filter(([, q]) => q > 0); o.time = C.form.time; }
+  if (C.tab === 'service') { o.itemId = C.svc; o.date = C.date || localToday(); o.time = C.time; }
+  if (C.tab === 'room') { o.itemId = C.room; [o.checkIn, o.checkOut] = roomDates(); }
+  if (!o.name.trim() || o.phone.replace(/\D/g, '').length < 9) return toast('Please fill in your name and phone number');
+  C.busy = true; render();
+  const r = await api({ action: 'order', order: o });
+  C.busy = false;
+  if (!r.ok) { toast(r.error); return /taken|booked/.test(r.error) ? loadShop() : render(); }
+  localStorage.setItem('tempah.me', JSON.stringify({ name: C.form.name, phone: C.form.phone }));
+  Object.assign(C, { done: r.order, cart: {}, time: null });
+  C.form.note = ''; C.form.time = '';
+  scrollTo(0, 0);
+  loadShop();
+}
+
+/* ---------- owner page ---------- */
+const O = { pin: sessionStorage.getItem('tempah.pin') || '', data: null, tab: 'orders', filter: 'new', edit: null };
+
+async function loadOwner() {
+  if (!O.pin) return render();
+  const r = await api({ action: 'admin', pin: O.pin, op: 'list' });
+  if (r.ok) O.data = r;
+  else {
+    toast(r.error);
+    if (/PIN/i.test(r.error)) { O.pin = ''; O.data = null; sessionStorage.removeItem('tempah.pin'); }
+  }
+  render();
+}
+
+const isToday = (o, t) => o.status !== 'cancelled' && (o.date === t || (o.checkIn <= t && o.checkOut > t));
+const FILTERS = {
+  new: o => o.status === 'new',
+  confirmed: o => o.status === 'confirmed',
+  today: o => isToday(o, localToday()),
+  all: () => true
+};
+
+function orderCard(o, s) {
+  const st = (v, label, cls = '') => `<button class="btn s ${cls}" data-act="st" data-v="${h(o.id)}|${v}">${label}</button>`;
+  const reply = `Hi ${o.name}, ${s.name} here. Your booking #${o.id} (${o.summary}) is confirmed. Total ${RM(o.total)}.`;
+  return `<div class="card"><div class="top"><b>${ICON[o.type] || ''} #${h(o.id)}</b><span class="badge st-${h(o.status)}">${h(o.status)}</span></div>
+    <p style="margin:8px 0">${h(o.summary)}</p>
+    <div class="mut sm">${h(o.name)} · <a href="tel:${h(o.phone)}">${h(o.phone)}</a> · ${new Date(+o.at).toLocaleString()}</div>
+    ${o.note ? `<div class="note">${h(o.note)}</div>` : ''}
+    <div class="top" style="margin-top:10px"><b class="price">${RM(o.total)}</b><div class="acts">
+      <a class="btn s" target="_blank" rel="noopener" href="https://wa.me/${waNum(o.phone)}?text=${encodeURIComponent(reply)}">WhatsApp</a>
+      ${o.status === 'new' ? st('confirmed', 'Confirm', 'pri') : ''}${o.status === 'confirmed' ? st('done', 'Done', 'pri') : ''}
+      ${o.status === 'new' || o.status === 'confirmed' ? st('cancelled', 'Cancel') : ''}</div></div></div>`;
+}
+
+function itemForm(it) {
+  return `<form class="card" data-form="item"><h3>${it.id ? 'Edit item' : 'New item'}</h3>
+    <label>Type<select name="type">${CORE.TYPES.map(t => `<option value="${t}" ${t === it.type ? 'selected' : ''}>${ICON[t]} ${t}</option>`).join('')}</select></label>
+    <label>Name<input name="name" value="${h(it.name)}" maxlength="60" required></label>
+    <div class="two"><label>Price (RM)<input name="price" type="number" step="0.01" min="0" value="${h(it.price ?? '')}" required></label>
+    <label>Duration (min, services)<input name="mins" type="number" min="0" step="5" value="${h(it.mins ?? '')}"></label></div>
+    <label>Description<input name="desc" value="${h(it.desc)}" maxlength="200" placeholder="Rooms: price is per night"></label>
+    <label><input type="checkbox" name="active" ${String(it.active) !== 'false' ? 'checked' : ''}>Available (untick for sold out / closed)</label>
+    <button class="btn pri">Save</button>
+    ${it.id ? `<button type="button" class="btn" data-act="delItem" data-v="${h(it.id)}">Delete</button>` : ''}
+    <button type="button" class="btn" data-act="editItem" data-v="">Close</button></form>`;
+}
+
+function renderOwner() {
+  if (!O.pin) return app(`<h1>Owner</h1><form class="card" data-form="login">
+    <label>PIN<input name="pin" type="password" inputmode="numeric" autocomplete="current-password" required autofocus></label>
+    <button class="btn pri">Open</button></form><p class="foot"><a href="#">← Customer page</a></p>`);
+  if (!O.data) return app('<p class="mut">Loading…</p>');
+  const { orders, items, settings: s } = O.data;
+  const counts = Object.fromEntries(Object.keys(FILTERS).map(k => [k, orders.filter(FILTERS[k]).length]));
+  document.title = (counts.new ? `(${counts.new}) ` : '') + s.name + ' · Owner';
+  const tabs = `<div class="tabs">${[['orders', '📋 Orders'], ['items', '🧾 Items'], ['settings', '⚙️ Settings']].map(([k, l]) =>
+    `<button class="tab ${O.tab === k ? 'on' : ''}" data-act="otab" data-v="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (O.tab === 'orders') {
+    const list = orders.filter(FILTERS[O.filter]);
+    body = `<div class="tabs">${Object.keys(FILTERS).map(k => `<button class="chip ${O.filter === k ? 'on' : ''}" data-act="filter" data-v="${k}">${k} (${counts[k]})</button>`).join('')}</div>
+      ${list.map(o => orderCard(o, s)).join('') || '<p class="mut center">Nothing here.</p>'}`;
+  } else if (O.tab === 'items') {
+    body = (O.edit ? itemForm(O.edit) : '<button class="btn pri" data-act="editItem" data-v="new">+ Add item</button>')
+      + CORE.TYPES.map(t => { const its = items.filter(i => i.type === t); return its.length ? `<h3 style="margin-top:18px">${ICON[t]} ${LABEL[t]}</h3><div class="list">${its.map(i =>
+        `<button class="row pick" data-act="editItem" data-v="${h(i.id)}"><div class="grow"><b>${h(i.name)}</b>
+        ${String(i.active) === 'false' ? ' <span class="badge">off</span>' : ''}<div class="mut sm">${i.mins ? i.mins + ' min · ' : ''}${h(i.desc)}</div></div>
+        <div class="price">${RM(i.price)}</div></button>`).join('')}</div>` : ''; }).join('');
+  } else {
+    const f = (k, l, type = 'text', x = '') => `<label>${l}<input name="${k}" type="${type}" value="${h(s[k])}" ${x}></label>`;
+    body = `<form class="card" data-form="settings">${f('name', 'Business name', 'text', 'required maxlength="60"')}
+      <label>About (shown to customers)<textarea name="about" rows="2" maxlength="300">${h(s.about)}</textarea></label>
+      ${f('wa', 'Your WhatsApp number (with country code, e.g. 60123456789)', 'tel')}
+      <div class="two">${f('open', 'Opens', 'time', 'required')}${f('close', 'Closes', 'time', 'required')}</div>
+      <div class="two">${f('slot', 'Slot length (min)', 'number', 'min="5" step="5"')}${f('cap', 'Customers at the same time', 'number', 'min="1"')}</div>
+      ${f('ahead', 'Can book up to (days ahead)', 'number', 'min="1"')}
+      <button class="btn pri">Save settings</button></form>
+      <button class="btn" data-act="logout">Log out</button>`;
+  }
+  app(`<div class="top"><h1>${h(s.name)}</h1><button class="btn s" data-act="refresh">↻</button></div>${tabs}${body}<p class="foot"><a href="#">Customer page →</a></p>`);
+}
+
+/* ---------- events ---------- */
+const ACT = {
+  tab: v => { C.tab = v; render(); },
+  inc: v => { C.cart[v] = (C.cart[v] || 0) + 1; render(); },
+  dec: v => { C.cart[v] = Math.max(0, (C.cart[v] || 0) - 1); render(); },
+  svc: v => { C.svc = v; C.time = null; render(); },
+  time: v => { C.time = v; render(); },
+  room: v => { C.room = v; render(); },
+  submit: submitOrder,
+  again: () => { C.done = null; render(); },
+  reload: () => { P = null; render(); loadShop(); },
+  otab: v => { O.tab = v; O.edit = null; render(); },
+  filter: v => { O.filter = v; render(); },
+  refresh: loadOwner,
+  logout: () => { O.pin = ''; O.data = null; sessionStorage.removeItem('tempah.pin'); render(); },
+  editItem: v => { O.edit = v === 'new' ? { type: 'food', active: 'true' } : v ? { ...O.data.items.find(i => i.id === v) } : null; render(); if (O.edit) scrollTo(0, 0); },
+  async st(v) {
+    const [id, status] = v.split('|');
+    if (status === 'cancelled' && !confirm('Cancel #' + id + '? The slot or dates become free again.')) return;
+    const r = await api({ action: 'admin', pin: O.pin, op: 'status', id, status });
+    if (!r.ok) return toast(r.error);
+    loadOwner();
+  },
+  async delItem(id) {
+    if (!confirm('Delete this item? Past orders keep their text.')) return;
+    const r = await api({ action: 'admin', pin: O.pin, op: 'delItem', id });
+    if (!r.ok) return toast(r.error);
+    O.edit = null; loadOwner();
+  }
+};
+const IN = {
+  ftime: v => { C.form.time = v; },
+  date: v => { C.date = v; C.time = null; render(); },
+  ci: v => { C.ci = v; if (!C.co || C.co <= v) C.co = CORE.addDays(v, 1); render(); },
+  co: v => { C.co = v; render(); }
+};
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (b && ACT[b.dataset.act]) { e.preventDefault(); ACT[b.dataset.act](b.dataset.v); }
+});
+document.addEventListener('change', e => { const f = e.target.dataset.in; if (f && IN[f] && (e.target.value || f === 'ftime')) IN[f](e.target.value); });
+document.addEventListener('input', e => { const f = e.target.dataset.f; if (f) C.form[f] = e.target.value; });
+document.addEventListener('submit', async e => {
+  e.preventDefault();
+  const f = e.target, fd = Object.fromEntries(new FormData(f));
+  if (f.dataset.form === 'login') { O.pin = fd.pin; sessionStorage.setItem('tempah.pin', fd.pin); return loadOwner(); }
+  const btn = f.querySelector('.btn.pri'); btn.disabled = true;
+  const r = f.dataset.form === 'item'
+    ? await api({ action: 'admin', pin: O.pin, op: 'item', item: { ...fd, id: O.edit.id || '', active: f.active.checked ? 'true' : 'false' } })
+    : await api({ action: 'admin', pin: O.pin, op: 'settings', settings: fd });
+  btn.disabled = false;
+  if (!r.ok) return toast(r.error);
+  toast('Saved'); O.edit = null; loadOwner();
+});
+
+const owner = () => location.hash === '#owner';
+const render = () => (owner() ? renderOwner() : renderShop());
+function route() { render(); owner() ? loadOwner() : loadShop(); }
+addEventListener('hashchange', route);
+// Owner list refreshes itself so new orders show up without tapping ↻.
+setInterval(() => { if (owner() && O.data && O.tab === 'orders' && !document.hidden) loadOwner(); }, 30000);
+route();
+</script>
+</body>
+</html>
